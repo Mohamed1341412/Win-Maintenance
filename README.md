@@ -1,4 +1,5 @@
 # WinMaintenance 2.x
+[![CI](https://github.com/Mohamed1341412/Win-Maintenance/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamed1341412/Win-Maintenance/actions/workflows/ci.yml)
 
 Modular, testable, cancellable Windows maintenance suite — WPF front end over a task registry and a job-based execution engine.
 
