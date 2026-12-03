@@ -1,0 +1,7 @@
+*.log
+*.stdout
+*.stderr
+Maintenance_*/
+WM_Smoke*/
+TestResults.xml
+.vscode/
