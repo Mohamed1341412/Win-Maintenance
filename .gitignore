@@ -5,3 +5,4 @@ Maintenance_*/
 WM_Smoke*/
 TestResults.xml
 .vscode/
+New-WinMaintenanceWorkspace.ps1

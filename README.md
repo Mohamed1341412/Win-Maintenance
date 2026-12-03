@@ -72,13 +72,11 @@ WinMaintenance/
 ## Quick start
 
 ```powershell
-# 1. Bootstrap (once, on a clean tree) — standalone script, not a module command
-& .\tools\New-WinMaintenanceWorkspace.ps1 -Root 'C:\Tools\WinMaintenance'  #Only for a new tree, "make sure `Tools\` exists
 
-# 2. Import
+# 1. Import
 Import-Module .\WinMaintenance.psd1 -Force
 
-# 3. Launch (elevates itself via UAC if needed)
+# 2. Launch (elevates itself via UAC if needed)
 Start-WinMaintenance
 ```
 
@@ -349,7 +347,6 @@ Start-Process pwsh -Verb RunAs -ArgumentList @(
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Scaffolding text on `Import-Module` | Scaffolder is dot-sourced by the `.psm1` | Remove the dot-source and its exports; run it standalone |
 | Elevated window flashes and closes | Non-interactive relaunch swallows the error | Run a diagnostic with `-NoExit` + `try/catch` + `Read-Host` |
 | `Unable to find type [TaskContext]` in a child scope | Module classes aren't type accelerators after plain `Import-Module` | Probe inside module scope: `& $mod { ... }` |
 | UI opens but log/bars never move | Cross-runspace callbacks not applied | Use the synchronized-queue + drain-timer pattern |
