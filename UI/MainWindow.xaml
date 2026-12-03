@@ -1,0 +1,685 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows Maintenance Master"
+        Height="820" Width="1240"
+        MinHeight="680" MinWidth="1040"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Normal"
+        ResizeMode="CanResizeWithGrip"
+        FontFamily="Segoe UI"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+
+    <Window.Resources>
+        <!-- ============================================================
+             THEME PALETTES (Light = Default; swap MergedDictionaries[0]
+             in PowerShell when cmbTheme changes between Light and Dark)
+             ============================================================ -->
+        <ResourceDictionary>
+                       <!-- Active palette (Light). PowerShell replaces these keys when the theme changes. -->
+            <SolidColorBrush x:Key="WindowBgBrush" Color="#F4F7FA"/>
+            <SolidColorBrush x:Key="CardBgBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="SubCardBgBrush" Color="#F8FAFC"/>
+            <SolidColorBrush x:Key="HeaderBgBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="BorderBrushNormal" Color="#D8E1EC"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1E293B"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B"/>
+            <SolidColorBrush x:Key="TitleAccentBrush" Color="#1D4ED8"/>
+            <SolidColorBrush x:Key="PrimaryAccentBrush" Color="#2563EB"/>
+            <SolidColorBrush x:Key="SecondaryAccentBrush" Color="#E8799F"/>
+            <SolidColorBrush x:Key="SecondaryTintBrush" Color="#FDF2F6"/>
+            <SolidColorBrush x:Key="ProgressTrackBrush" Color="#E2E8F0"/>
+            <SolidColorBrush x:Key="ProgressFillBrush" Color="#2563EB"/>
+            <SolidColorBrush x:Key="SwitchOffTrackBrush" Color="#CBD5E1"/>
+            <SolidColorBrush x:Key="SwitchOnTrackBrush" Color="#2563EB"/>
+            <SolidColorBrush x:Key="SwitchThumbBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="LogBgBrush" Color="#F8FAFC"/>
+            <SolidColorBrush x:Key="LogTextBrush" Color="#1E293B"/>
+
+            <!-- ============================================================
+                 CUSTOM ON/OFF TOGGLE SWITCH STYLE
+                 ============================================================ -->
+            <Style x:Key="ToggleSwitchStyle" TargetType="{x:Type CheckBox}">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type CheckBox}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="Track"
+                                        Width="44" Height="22"
+                                        CornerRadius="11"
+                                        Background="{DynamicResource SwitchOffTrackBrush}"
+                                        Padding="2">
+                                    <Ellipse x:Name="Thumb"
+                                             Width="18" Height="18"
+                                             Fill="{DynamicResource SwitchThumbBrush}"
+                                             HorizontalAlignment="Left"/>
+                                </Border>
+                                <TextBlock x:Name="StateLabel"
+                                           Text="OFF"
+                                           Margin="8,0,0,0"
+                                           Width="28"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource SwitchOnTrackBrush}"/>
+                                    <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter TargetName="StateLabel" Property="Text" Value="ON"/>
+                                    <Setter TargetName="StateLabel" Property="Foreground" Value="{DynamicResource PrimaryAccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================
+                 MODE RADIO BUTTON WITH STATUS LED (Yellow = Dry, Red = Live)
+                 ============================================================ -->
+            <Style x:Key="LedRadioStyle" TargetType="{x:Type RadioButton}">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="FontSize" Value="13.5"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type RadioButton}">
+                            <Border x:Name="PillBorder"
+                                    Background="{DynamicResource SubCardBgBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushNormal}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,8">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- LED Indicator (Grey when inactive; Tag holds active LED color) -->
+                                    <Ellipse x:Name="LedDot"
+                                             Width="11" Height="11"
+                                             Fill="#6B7280"
+                                             Margin="0,0,9,0"
+                                             VerticalAlignment="Center"/>
+                                    <ContentPresenter VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="LedDot" Property="Fill" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <Setter TargetName="PillBorder" Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <Setter TargetName="PillBorder" Property="BorderThickness" Value="1.5"/>
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="PillBorder" Property="Opacity" Value="0.92"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================
+                 ACTION BUTTONS (Start / Pause / Stop)
+                 ============================================================ -->
+            <Style x:Key="ActionButtonStyle" TargetType="{x:Type Button}">
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="FontSize" Value="13.5"/>
+                <Setter Property="Height" Value="38"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type Button}">
+                            <Border x:Name="BtnBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="8"
+                                    Padding="16,6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="BtnBorder" Property="Opacity" Value="0.88"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="BtnBorder" Property="Opacity" Value="0.75"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="BtnBorder" Property="Opacity" Value="0.38"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================
+                 CLEAN PROGRESS BAR STYLE
+                 ============================================================ -->
+            <Style TargetType="{x:Type ProgressBar}">
+                <Setter Property="Height" Value="12"/>
+                <Setter Property="Background" Value="{DynamicResource ProgressTrackBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource ProgressFillBrush}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ProgressBar}">
+                            <Grid>
+                                <Border x:Name="PART_Track"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="6"/>
+                                <Border x:Name="PART_Indicator"
+                                        HorizontalAlignment="Left"
+                                        Background="{TemplateBinding Foreground}"
+                                        CornerRadius="6"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================
+                 CARD & TEXT DEFAULTS
+                 ============================================================ -->
+            <!-- ============================================================
+                 THEMED COMBOBOX (closed box + dark-aware popup list)
+                 ============================================================ -->
+            <ControlTemplate x:Key="ComboToggleButtonTemplate" TargetType="{x:Type ToggleButton}">
+                <Border x:Name="Bd"
+                        Background="{DynamicResource SubCardBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrushNormal}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="26"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Grid.Column="1"
+                              Data="M 0 0 L 4 4 L 8 0 Z"
+                              Fill="{DynamicResource TextSecondaryBrush}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+
+            <Style TargetType="{x:Type ComboBoxItem}">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Padding" Value="10,5"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                            <Border x:Name="ItemBd"
+                                    Background="Transparent"
+                                    CornerRadius="4"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ProgressTrackBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource PrimaryAccentBrush}"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="{x:Type ComboBox}">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Focusable" Value="True"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ComboBox}">
+                            <Grid>
+                                <ToggleButton x:Name="ToggleButton"
+                                              Template="{StaticResource ComboToggleButtonTemplate}"
+                                              Focusable="False"
+                                              ClickMode="Press"
+                                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <ContentPresenter x:Name="ContentSite"
+                                                  IsHitTestVisible="False"
+                                                  Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                                  Margin="10,3,30,3"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"/>
+                                <Popup x:Name="PART_Popup"
+                                       Placement="Bottom"
+                                       IsOpen="{TemplateBinding IsDropDownOpen}"
+                                       AllowsTransparency="True"
+                                       Focusable="False"
+                                       PopupAnimation="Fade">
+                                    <Grid MinWidth="{TemplateBinding ActualWidth}"
+                                          MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                          SnapsToDevicePixels="True">
+                                        <Border Background="{DynamicResource CardBgBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushNormal}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Margin="0,3,0,0"
+                                                Padding="3">
+                                            <ScrollViewer>
+                                                <StackPanel IsItemsHost="True"
+                                                            KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                            </ScrollViewer>
+                                        </Border>
+                                    </Grid>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="SectionCardStyle" TargetType="{x:Type Border}">
+                <Setter Property="Background" Value="{DynamicResource CardBgBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushNormal}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="10"/>
+                <Setter Property="Padding" Value="14"/>
+            </Style>
+
+            <Style x:Key="SectionTitleStyle" TargetType="{x:Type TextBlock}">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryAccentBrush}"/>
+                <Setter Property="Margin" Value="0,0,0,10"/>
+            </Style>
+
+            <Style TargetType="{x:Type TextBlock}">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- ====================================================================
+         MAIN LAYOUT GRID
+         ==================================================================== -->
+    <Grid Margin="16,12,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Row 0: Top Header (Theme left, App Name center) -->
+            <RowDefinition Height="Auto"/> <!-- Row 1: DISM Logs Row -->
+            <RowDefinition Height="Auto"/> <!-- Row 2: Overall Progress Strip -->
+            <RowDefinition Height="*"/>    <!-- Row 3: Main Workspace (Tasks+Progress | Controls+Log) -->
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================
+             ROW 0: HEADER BAR (Theme Selector Far Left, Title Centered)
+             ================================================================ -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource HeaderBgBrush}"
+                BorderBrush="{DynamicResource BorderBrushNormal}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="16,10"
+                Margin="0,0,0,10">
+            <Grid>
+                <!-- Theme Choice on Far Left -->
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="Theme:"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SecondaryAccentBrush}"
+                               Margin="0,0,8,0"/>
+                    <ComboBox Name="cmbTheme"
+                              Width="105"
+                              Height="28"
+                              SelectedIndex="0"
+                              FontSize="13"
+                              VerticalContentAlignment="Center">
+                        <ComboBoxItem Content="Light"/>
+                        <ComboBoxItem Content="Dark"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- App Name Centered at Top -->
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="WINDOWS MAINTENANCE MASTER"
+                               FontSize="21"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TitleAccentBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================================================================
+             ROW 1: DISM LOGS BAR
+             ================================================================ -->
+        <Border Grid.Row="1"
+                Style="{StaticResource SectionCardStyle}"
+                Padding="16,9"
+                Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="{DynamicResource SecondaryTintBrush}"
+                        CornerRadius="6"
+                        Padding="8,3"
+                        Margin="0,0,12,0">
+                    <TextBlock Text="OPTIONS"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource SecondaryAccentBrush}"/>
+                </Border>
+                <TextBlock Text="DISM Logs:"
+                           FontWeight="SemiBold"
+                           Margin="0,0,10,0"/>
+                <ComboBox Name="cmbDismLogs"
+                          Width="135"
+                          Height="28"
+                          SelectedIndex="0"
+                          FontSize="13"
+                          VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="Skip"/>
+                    <ComboBoxItem Content="Archive"/>
+                    <ComboBoxItem Content="Delete"/>
+                </ComboBox>
+                <Button Name="btnSelectAll"  Content="Select all"  Background="#2563EB" Height="30" FontSize="12" Margin="28,0,0,0" Style="{StaticResource ActionButtonStyle}"/>
+                <Button Name="btnSelectNone" Content="Select none" Background="#64748B" Height="30" FontSize="12" Margin="8,0,0,0"  Style="{StaticResource ActionButtonStyle}"/>
+                <Button Name="btnOpenReport" Content="Open report" Background="#6E19BD" Height="30" FontSize="12" Margin="28,0,0,0" IsEnabled="False" Style="{StaticResource ActionButtonStyle}"/>
+                <Button Name="btnOpenFolder" Content="Open folder" Background="#6E19BD" Height="30" FontSize="12" Margin="8,0,0,0"  IsEnabled="False" Style="{StaticResource ActionButtonStyle}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ================================================================
+             ROW 2: OVERALL PROGRESS & TELEMETRY SUMMARY
+             ================================================================ -->
+        <Border Grid.Row="2"
+                Style="{StaticResource SectionCardStyle}"
+                Padding="16,10"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock Name="CurrentTaskLabel"
+                               Text="Current Task: Waiting to start..."
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                DockPanel.Dock="Right">
+                        <TextBlock Text="Overall: " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Name="ProgressPercent" Text="0%" FontWeight="Bold" Margin="0,0,14,0"/>
+
+                        <TextBlock Text="ETA: " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Name="ETA" Text="--:--:--" FontWeight="SemiBold" Margin="0,0,14,0"/>
+
+                        <TextBlock Text="CPU: " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Name="ResourceCpu" Text="0%" FontWeight="SemiBold" Margin="0,0,14,0"/>
+
+                        <TextBlock Text="MEM: " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Name="ResourceMem" Text="0%" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <ProgressBar Grid.Row="1"
+                             Name="MainProgress"
+                             Height="14"
+                             Value="0"/>
+            </Grid>
+        </Border>
+
+        <!-- ================================================================
+             ROW 3: TWO-COLUMN MAIN WORKSPACE
+             Left Column  : 11 Tasks Aligned Directly with Individual Progress
+             Right Column : Unified Control Box (Top) + Operation Log (Bottom)
+             ================================================================ -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.45*"/> <!-- Left: Aligned Tasks + Progress Bars -->
+                <ColumnDefinition Width="12"/>    <!-- Gutter -->
+                <ColumnDefinition Width="1*"/>    <!-- Right: Controls + Independent Log Column -->
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================================================
+                 LEFT COLUMN: UNIFIED TASK SWITCHES + INDIVIDUAL PROGRESS BARS
+                 ============================================================ -->
+            <Border Grid.Column="0" Style="{StaticResource SectionCardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                        <TextBlock Text="MAINTENANCE TASKS &amp; INDIVIDUAL PROGRESS"
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   Margin="0"
+                                   DockPanel.Dock="Left"/>
+                        <TextBlock Text="ON = Selected  |  OFF = Skipped"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   HorizontalAlignment="Right"
+                                   DockPanel.Dock="Right"/>
+                    </DockPanel>
+
+                    <!-- Column Headers for Visual Alignment -->
+                    <Grid Grid.Row="1" Margin="8,4,8,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="92"/>  <!-- Switch -->
+                            <ColumnDefinition Width="210"/> <!-- Task Name -->
+                            <ColumnDefinition Width="*"/>   <!-- Progress Bar -->
+                            <ColumnDefinition Width="135"/> <!-- Status -->
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="ACTIVE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Grid.Column="1" Text="TASK" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Grid.Column="2" Text="PROGRESS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0"/>
+                        <TextBlock Grid.Column="3" Text="STATUS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <!-- Scrollable Unified Task + Progress List (11 Tasks) -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl Name="TaskProgressItems">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="TaskRowBorder"
+                                            Background="{DynamicResource SubCardBgBrush}"
+                                            BorderBrush="{DynamicResource BorderBrushNormal}"
+                                            BorderThickness="1"
+                                            CornerRadius="7"
+                                            Padding="8,7"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92"/>  <!-- ON/OFF Switch -->
+                                                <ColumnDefinition Width="210"/> <!-- Task Name -->
+                                                <ColumnDefinition Width="*"/>   <!-- Individual Progress Bar -->
+                                                <ColumnDefinition Width="135"/> <!-- Status Dot + Text -->
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- 1. ON/OFF Switch -->
+                                            <CheckBox Grid.Column="0"
+                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanToggle}"
+                                                      Style="{StaticResource ToggleSwitchStyle}"/>
+
+                                            <!-- 2. Task Name -->
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Description}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsDestructive}" Value="True">
+                                                                <Setter Property="Foreground" Value="#EF4444"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- 3. Aligned Individual Progress Bar -->
+                                            <ProgressBar Grid.Column="2"
+                                                         Value="{Binding Progress}"
+                                                         Height="11"
+                                                         Margin="8,0"/>
+
+                                            <!-- 4. Status Dot + Status Text -->
+                                            <StackPanel Grid.Column="3"
+                                                        Orientation="Horizontal"
+                                                        Margin="8,0,0,0"
+                                                        VerticalAlignment="Center">
+                                                <Ellipse Width="9" Height="9"
+                                                         Fill="{Binding StatusColor}"
+                                                         Margin="0,0,6,0"/>
+                                                <TextBlock Text="{Binding Status}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <!-- Dim row smoothly when switch is OFF -->
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="False">
+                                            <Setter TargetName="TaskRowBorder" Property="Opacity" Value="0.52"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================
+                 RIGHT COLUMN: UNIFIED CONTROL PANEL + OPERATION LOG
+                 ============================================================ -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- Top: Mode Radios + LEDs + Start/Pause/Stop -->
+                    <RowDefinition Height="12"/>   <!-- Gutter -->
+                    <RowDefinition Height="*"/>    <!-- Bottom: Independent Operation Log -->
+                </Grid.RowDefinitions>
+
+                <!-- 1. Unified Control Center -->
+                <Border Grid.Row="0" Style="{StaticResource SectionCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="EXECUTION CONTROL"
+                                   Style="{StaticResource SectionTitleStyle}"/>
+
+                        <!-- Operation Mode Radios + Status LEDs -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Dry Run (Yellow LED #FACC15 when active, default) -->
+                            <RadioButton Grid.Column="0"
+                                         Name="rbDryRun"
+                                         GroupName="Mode"
+                                         Content="Dry Run"
+                                         Tag="#FACC15"
+                                         IsChecked="True"
+                                         Style="{StaticResource LedRadioStyle}"/>
+
+                            <!-- Live Mode (Red LED #EF4444 when active) -->
+                            <RadioButton Grid.Column="2"
+                                         Name="rbLiveMode"
+                                         GroupName="Mode"
+                                         Content="Live Mode"
+                                         Tag="#EF4444"
+                                         Style="{StaticResource LedRadioStyle}"/>
+                        </Grid>
+
+                        <!-- Action Buttons Directly Underneath -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Name="StartBtn"
+                                    Content="START"
+                                    Background="#16A34A"
+                                    Style="{StaticResource ActionButtonStyle}"/>
+
+                            <Button Grid.Column="2"
+                                    Name="PauseBtn" ToolTip="Pauses between tasks. A task that is already running finishes first."
+                                    Content="PAUSE"
+                                    Background="#FACC15"
+                                    IsEnabled="False"
+                                    Style="{StaticResource ActionButtonStyle}"/>
+
+                            <Button Grid.Column="4"
+                                    Name="StopBtn"
+                                    Content="STOP"
+                                    Background="#DC2626"
+                                    IsEnabled="False"
+                                    Style="{StaticResource ActionButtonStyle}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Independent Operation Log Column -->
+                <Border Grid.Row="2" Style="{StaticResource SectionCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="OPERATION LOG"
+                                   Style="{StaticResource SectionTitleStyle}"/>
+
+                        <TextBox Grid.Row="1"
+                                 Name="LogOutput"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas"
+                                 FontSize="12.5"
+                                 Padding="10"
+                                 Background="{DynamicResource LogBgBrush}"
+                                 Foreground="{DynamicResource LogTextBrush}"
+                                 BorderBrush="{DynamicResource BorderBrushNormal}"
+                                 BorderThickness="1"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
